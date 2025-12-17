@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Reading: Speech Dysfluency & Popular Fillers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Sand & Sage -->
+    <!-- Application Structure Plan: 
+         The app is structured into three main interactive tabs to guide the learning process:
+         1. "Khám Phá & Phân Tích" (Explore & Analyze): Visualizes the quantitative data mentioned in the text (e.g., filler frequency, gender trends) using Chart.js. This helps users visualize the concepts *before* or *while* reading.
+         2. "Bài Đọc" (Reading Passage): A clean, readable view of the text with a "Focus Mode" to minimize distractions.
+         3. "Luyện Tập" (Practice): The core interactive section containing the 5 exercise groups. It uses immediate feedback loops, progress tracking, and interactive inputs (dropdowns, toggles) instead of static text.
+         4. "Kết Quả" (Results): A dashboard summarizing performance with a chart and detailed explanations.
+    -->
+    <!-- Visualization & Content Choices:
+         - Goal: Inform about filler prevalence -> Viz: Donut Chart (Chart.js) -> Interaction: Hover for percentages -> Justification: Shows the "20%" stat effectively.
+         - Goal: Compare gender/age trends -> Viz: Grouped Bar Chart (Chart.js) -> Interaction: Toggle datasets -> Justification: Visualizes Liberman's complex findings on 'um' vs 'uh' usage.
+         - Goal: Practice -> Viz: Interactive Forms (HTML/JS) -> Interaction: Real-time validation and score tracking -> Justification: Active learning.
+         - NO SVG graphics used. NO Mermaid JS used. 
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fdfbf7; /* Warm off-white */
+            color: #4a4a4a;
+        }
+        h1, h2, h3, .serif-font {
+            font-family: 'Lora', serif;
+        }
+        .tab-btn.active {
+            border-bottom: 3px solid #7c9a92; /* Sage Green */
+            color: #2c3e50;
+            font-weight: 700;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .reading-text p {
+            margin-bottom: 1.25rem;
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+        .highlight-phrase {
+            background-color: #e8f5e9;
+            padding: 0 4px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .highlight-phrase:hover {
+            background-color: #c8e6c9;
+        }
+        .question-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+        .question-card:hover {
+            transform: translateY(-2px);
+        }
+        /* Custom Scrollbar for reading panel */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e0; 
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0; 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navigation / Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="text-2xl font-bold text-slate-800 serif-font tracking-wide">IELTS<span class="text-[#7c9a92]">Mastery</span></div>
+                </div>
+                <div class="hidden sm:flex space-x-8">
+                    <button onclick="switchTab('explore')" id="btn-explore" class="tab-btn active px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 transition">Khám Phá & Phân Tích</button>
+                    <button onclick="switchTab('practice')" id="btn-practice" class="tab-btn px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 transition">Bài Đọc & Luyện Tập</button>
+                    <button onclick="switchTab('results')" id="btn-results" class="tab-btn px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 transition">Kết Quả</button>
+                </div>
+                <!-- Mobile Menu Button (simplified interaction) -->
+                <div class="sm:hidden">
+                    <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="text-gray-500 hover:text-gray-700">
+                        ☰
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden sm:hidden bg-white border-t border-gray-100">
+            <button onclick="switchTab('explore')" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Khám Phá</button>
+            <button onclick="switchTab('practice')" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Luyện Tập</button>
+            <button onclick="switchTab('results')" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Kết Quả</button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <!-- TAB 1: EXPLORE & ANALYZE -->
+        <div id="tab-explore" class="tab-content animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-sm p-8 mb-8">
+                <h1 class="text-3xl font-bold text-gray-900 mb-4 serif-font">Speech Dysfluency & Popular Fillers</h1>
+                <p class="text-lg text-gray-600 mb-6">
+                    Chào mừng bạn đến với mô đun luyện tập IELTS Reading. Phần này tập trung vào chủ đề "Sự không trôi chảy trong lời nói và Từ đệm phổ biến". 
+                    Trước khi đi vào bài đọc chi tiết, hãy cùng xem qua các dữ liệu và xu hướng thú vị được đề cập trong bài viết.
+                    Việc hiểu bối cảnh dữ liệu sẽ giúp bạn nắm bắt ý chính (Skimming) tốt hơn.
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
+                    <!-- Visualization 1: Filler Frequency -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-100">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-2">Tỷ lệ Từ đệm trong Hội thoại</h3>
+                        <p class="text-sm text-gray-500 mb-4">Các từ đệm như "uh", "um", "like" chiếm bao nhiêu phần trăm trong lời nói hàng ngày?</p>
+                        <div class="chart-container">
+                            <canvas id="chart-fillers"></canvas>
+                        </div>
+                        <div class="mt-4 text-sm text-gray-600 italic text-center">
+                            "Fillers occur quite regularly... sometimes making up more than 20% of words."
+                        </div>
+                    </div>
+
+                    <!-- Visualization 2: Demographics -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-100">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-2">Xu hướng dùng "Um" vs "Uh"</h3>
+                        <p class="text-sm text-gray-500 mb-4">Nghiên cứu của Mark Liberman về sự khác biệt theo giới tính và độ tuổi.</p>
+                        <div class="chart-container">
+                            <canvas id="chart-demographics"></canvas>
+                        </div>
+                        <div class="mt-4 text-sm text-gray-600 italic text-center">
+                            "Younger people and women prefer 'um'... Men and older people use 'uh' more."
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-10 flex justify-center">
+                    <button onclick="switchTab('practice')" class="bg-[#7c9a92] text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-[#6b857e] transition transform hover:scale-105 shadow-lg">
+                        Bắt đầu Bài đọc & Luyện tập ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: READING & PRACTICE -->
+        <div id="tab-practice" class="hidden tab-content">
+            <div class="flex flex-col lg:flex-row gap-8 h-full">
+                
+                <!-- Left Column: Reading Passage (Sticky on Desktop) -->
+                <div class="lg:w-5/12 lg:h-[calc(100vh-8rem)] lg:sticky lg:top-24">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
+                        <div class="p-4 border-b border-gray-100 bg-gray-50 rounded-t-xl flex justify-between items-center">
+                            <h2 class="font-bold text-gray-700">READING PASSAGE</h2>
+                            <button onclick="toggleHighlight()" class="text-xs bg-white border border-gray-300 px-2 py-1 rounded hover:bg-gray-100">
+                                👁️ Highlight Keywords
+                            </button>
+                        </div>
+                        <div class="p-6 overflow-y-auto custom-scroll reading-text" id="reading-text-content">
+                            <!-- Paragraphs injected via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Exercises -->
+                <div class="lg:w-7/12">
+                    <div class="space-y-8">
+                        
+                        <!-- Intro to Exercises -->
+                        <div class="bg-[#eef2f5] p-6 rounded-xl border-l-4 border-[#7c9a92]">
+                            <h3 class="font-bold text-lg text-[#2c3e50] mb-2">Hướng dẫn Luyện tập</h3>
+                            <p class="text-sm text-gray-600">
+                                Bên dưới là 5 nhóm bài tập dựa trên bài đọc. Hãy sử dụng các chiến thuật <strong>Skimming</strong> (Đọc lướt), <strong>Scanning</strong> (Đọc quét) và <strong>Keyword Matching</strong> để tìm câu trả lời. 
+                                Bạn có thể làm từng phần và nhấn "Kiểm tra" để xem giải thích ngay lập tức.
+                            </p>
+                        </div>
+
+                        <!-- SECTION 1: Matching Headings -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" id="section-1">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold text-gray-800">Phần 1: Matching Headings</h3>
+                                <span class="text-xs font-semibold bg-blue-100 text-blue-800 px-2 py-1 rounded">Skimming Strategy</span>
+                            </div>
+                            <p class="text-sm text-gray-500 mb-4 italic">Đọc lướt để nắm ý chính từng đoạn và chọn tiêu đề phù hợp.</p>
+                            
+                            <div class="space-y-4" id="container-headings">
+                                <!-- Questions injected via JS -->
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="checkSection(1)" class="text-sm bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">Kiểm tra Phần 1</button>
+                            </div>
+                            <div id="feedback-1" class="hidden mt-4 p-4 bg-gray-50 rounded text-sm text-gray-700"></div>
+                        </div>
+
+                        <!-- SECTION 2: True/False/Not Given -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" id="section-2">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold text-gray-800">Phần 2: True / False / Not Given</h3>
+                                <span class="text-xs font-semibold bg-green-100 text-green-800 px-2 py-1 rounded">Scanning Strategy</span>
+                            </div>
+                            <p class="text-sm text-gray-500 mb-4 italic">Xác định tính chính xác của thông tin dựa trên bài đọc.</p>
+
+                            <div class="space-y-4" id="container-tfng">
+                                <!-- Questions injected via JS -->
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="checkSection(2)" class="text-sm bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">Kiểm tra Phần 2</button>
+                            </div>
+                            <div id="feedback-2" class="hidden mt-4 p-4 bg-gray-50 rounded text-sm text-gray-700"></div>
+                        </div>
+
+                        <!-- SECTION 3: Matching Features -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" id="section-3">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold text-gray-800">Phần 3: Matching Features</h3>
+                                <span class="text-xs font-semibold bg-purple-100 text-purple-800 px-2 py-1 rounded">Researchers</span>
+                            </div>
+                            <p class="text-sm text-gray-500 mb-4 italic">Nối các phát biểu sau với nhà nghiên cứu tương ứng.</p>
+
+                            <div class="bg-yellow-50 p-3 rounded mb-4 border border-yellow-100">
+                                <p class="text-sm font-semibold text-yellow-800">Danh sách nhà nghiên cứu:</p>
+                                <p class="text-sm text-yellow-900">A. Mark Liberman &nbsp;&nbsp;|&nbsp;&nbsp; B. Josef Fruehwald</p>
+                            </div>
+
+                            <div class="space-y-4" id="container-features">
+                                <!-- Questions injected via JS -->
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="checkSection(3)" class="text-sm bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">Kiểm tra Phần 3</button>
+                            </div>
+                            <div id="feedback-3" class="hidden mt-4 p-4 bg-gray-50 rounded text-sm text-gray-700"></div>
+                        </div>
+
+                        <!-- SECTION 4: Summary Completion -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" id="section-4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold text-gray-800">Phần 4: Summary Completion</h3>
+                                <span class="text-xs font-semibold bg-orange-100 text-orange-800 px-2 py-1 rounded">One Word Only</span>
+                            </div>
+                            <div class="bg-gray-50 p-6 rounded-lg border border-gray-200 leading-loose text-gray-800" id="container-summary">
+                                <!-- Summary text with inputs injected via JS -->
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="checkSection(4)" class="text-sm bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">Kiểm tra Phần 4</button>
+                            </div>
+                            <div id="feedback-4" class="hidden mt-4 p-4 bg-gray-50 rounded text-sm text-gray-700"></div>
+                        </div>
+
+                         <!-- SECTION 5: Vocabulary -->
+                         <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" id="section-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold text-gray-800">Phần 5: Vocabulary in Context</h3>
+                                <span class="text-xs font-semibold bg-pink-100 text-pink-800 px-2 py-1 rounded">Guessing Meaning</span>
+                            </div>
+                            <div class="space-y-6" id="container-vocab">
+                                <!-- Questions injected via JS -->
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="checkSection(5)" class="text-sm bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700">Kiểm tra Phần 5</button>
+                            </div>
+                            <div id="feedback-5" class="hidden mt-4 p-4 bg-gray-50 rounded text-sm text-gray-700"></div>
+                        </div>
+
+                        <div class="flex justify-center pt-8 pb-12">
+                            <button onclick="finishTest()" class="bg-[#2c3e50] text-white px-10 py-4 rounded-xl font-bold text-xl hover:bg-[#1a252f] shadow-lg transition">
+                                Hoàn thành & Xem Kết quả Tổng hợp
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: RESULTS -->
+        <div id="tab-results" class="hidden tab-content">
+            <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-8">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-8 serif-font">Tổng kết Kết quả</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+                    <div>
+                        <div class="chart-container">
+                            <canvas id="chart-score"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-100">
+                            <h3 class="text-xl font-semibold mb-4">Chi tiết Điểm số</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span>Matching Headings:</span>
+                                    <span id="score-s1" class="font-bold">0/5</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>True/False/NG:</span>
+                                    <span id="score-s2" class="font-bold">0/5</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Matching Features:</span>
+                                    <span id="score-s3" class="font-bold">0/4</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Summary:</span>
+                                    <span id="score-s4" class="font-bold">0/4</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Vocabulary:</span>
+                                    <span id="score-s5" class="font-bold">0/2</span>
+                                </div>
+                                <div class="border-t pt-2 mt-2 flex justify-between text-lg text-[#7c9a92]">
+                                    <span class="font-bold">Tổng cộng:</span>
+                                    <span id="score-total" class="font-bold text-2xl">0/20</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-6 text-center">
+                            <p id="feedback-message" class="text-gray-600 italic">Hãy hoàn thành bài tập để xem đánh giá.</p>
+                            <button onclick="switchTab('practice')" class="mt-4 text-[#7c9a92] font-semibold hover:underline">Quay lại Luyện tập</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-sm text-gray-400">
+            <p>© 2024 IELTS Mastery Practice. Based on "Speech Dysfluency and Popular Fillers".</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- DATA STORAGE ---
+        const readingPassage = [
+            "A speech dysfluency is any of various breaks, irregularities or sound-filled pauses that we make when we are speaking, which are commonly known as fillers. These include words and sentences that are not finished, repeated phrases or syllables, instances of speakers correcting their own mistakes as they speak and \"words\" such as 'huh', 'uh', 'erm', 'urn', 'hmm', 'err', 'like', 'you know' and 'well'.",
+            "Fillers are parts of speech which are not generally recognised as meaningful and they include speech problems, such as stuttering (repeating the first consonant of some words). Fillers are normally avoided on television and films, but they occur quite regularly in everyday conversation, sometimes making up more than 20% of \"words\" in speech. But they can also be used as a pause for thought.",
+            "Research in linguistics has shown that fillers change across cultures and that even the different English speaking nations use different fillers. For example, Americans use pauses such as 'um' or 'em' whereas the British say 'uh' or 'eh'. Spanish speakers say 'ehhh' and in Latin America (where they also speak Spanish) but not Spain, 'este' is used (normally meaning 'this').",
+            "Recent linguistic research has suggested that the use of 'uh' and 'um' in English is connected to the speaker's mental and emotional state. For example, while pausing to say 'uh' or 'um' the brain may be planning the use of future words. According to the University of Pennsylvania linguist Mark Liberman, 'um' generally comes before a longer or more important pause than 'uh'. At least that's what he used to think.",
+            "Liberman has discovered that as Americans get older, they use 'uh' more than 'um' and that men use 'uh' more than women no matter their age. But the opposite is true of 'um'. The young say 'um' more often than the old. And women say 'um' more often than men at every age. This was an unexpected result because scientists used to think that fillers had to do more with the amount of time a speaker pauses for, rather than with who the speaker is.",
+            "Liberman mentioned his finding to fellow linguists in the Netherlands and this encouraged the group to look for a pattern outside American English. They studied British and Scottish English, German, Danish, Dutch and Norwegian and found that women and younger people said 'um' more than 'uh' in those languages as well.",
+            "Their conclusion is that it is simply a case of language change in progress and that women and younger people are leading the change. And there is nothing strange about this. Women and young people normally are the typical pioneers of most language change. What is strange, however, is that 'um' is replacing 'uh' across at least two continents and five Germanic languages. Now this really is a mystery.",
+            "The University of Edinburgh sociolinguist Josef Fruehwald may have an answer. In his view, 'um' and 'uh' are pretty much equivalent. The fact that young people and women prefer it is not significant. This often happens in language when there are two options. People start using one more often until the other is no longer an option. It’s just one of those things.",
+            "As to how such a trend might have gone from one language to another, there is a simple explanation, according to Fruehwald. English is probably influencing the other languages. We all know that in many countries languages are constantly borrowing words and expressions of English into their own language so why not borrow fillers, too? Of course, we don't know for a fact whether that's actually what's happening with 'um' but it is a likely story."
+        ];
+
+        const exercises = {
+            headings: [
+                { id: 1, text: "Paragraph 1 & 2", correct: "iii", explanation: "Đoạn 1 định nghĩa dysfluency/fillers, Đoạn 2 giải thích bản chất không mang nghĩa (not meaningful) của chúng." },
+                { id: 2, text: "Paragraph 3", correct: "v", explanation: "Đoạn 3 liệt kê các ví dụ khác nhau ở Mỹ, Anh, Tây Ban Nha (Cultural variations)." },
+                { id: 3, text: "Paragraph 4", correct: "vi", explanation: "Đoạn 4 nói về kết nối giữa 'uh/um' và trạng thái tinh thần/kế hoạch của não bộ (brain planning)." },
+                { id: 4, text: "Paragraph 5 & 6", correct: "ii", explanation: "Đoạn 5 & 6 so sánh việc sử dụng fillers giữa nam/nữ và già/trẻ (Gender and age differences)." },
+                { id: 5, text: "Paragraph 8 & 9", correct: "i", explanation: "Đoạn 8 & 9 thảo luận về ảnh hưởng của tiếng Anh (English influence) lan sang các ngôn ngữ khác." }
+            ],
+            tfng: [
+                { id: 6, text: "Fillers are strictly signs of speech impediments like stuttering and have no other function.", correct: "FALSE", explanation: "Bài đọc nói: 'they include speech problems... But they can also be used as a pause for thought'." },
+                { id: 7, text: "The filler word 'este' is commonly used by Spanish speakers in both Spain and Latin America.", correct: "FALSE", explanation: "Bài đọc nói: 'in Latin America... but not Spain, este is used'." },
+                { id: 8, text: "Mark Liberman originally believed that 'um' signaled a longer upcoming pause than 'uh'.", correct: "TRUE", explanation: "Bài đọc nói: 'According to... Mark Liberman, um generally comes before a longer... pause... At least that's what he used to think'." },
+                { id: 9, text: "Research showed that older men use 'um' more frequently than younger women.", correct: "FALSE", explanation: "Bài đọc nói: 'The young say um more often than the old' và 'women say um more often than men'." },
+                { id: 10, text: "Scientists have confirmed exactly how English fillers are entering other languages through definitive proof.", correct: "FALSE", explanation: "Bài đọc nói: 'we don't know for a fact whether that's actually what's happening'." }
+            ],
+            features: [
+                { id: 11, text: "Believes that the choice between 'um' and 'uh' is largely arbitrary and they are equivalent.", correct: "B", explanation: "Josef Fruehwald: 'In his view, um and uh are pretty much equivalent'." },
+                { id: 12, text: "Found that Americans use 'uh' more as they age.", correct: "A", explanation: "Mark Liberman: 'discovered that as Americans get older, they use uh more'." },
+                { id: 13, text: "Suggests that the rise of certain fillers is due to English influencing other languages.", correct: "B", explanation: "Josef Fruehwald: 'English is probably influencing the other languages'." },
+                { id: 14, text: "Discovered that women use 'um' more often than men regardless of age.", correct: "A", explanation: "Mark Liberman: 'women say um more often than men at every age'." }
+            ],
+            summary: {
+                text: "Research involving linguists from the Netherlands and the US extended the study to languages other than American English, including five {15} languages. The findings revealed a similar pattern where women and younger generations prefer 'um'. This suggests a case of language {16} in progress. While this phenomenon is widespread, linguist Josef Fruehwald argues that the preference is not necessarily significant, as 'um' and 'uh' are effectively {17} . He theorizes that English might be {18} other languages, causing them to adopt English fillers.",
+                answers: { 15: "germanic", 16: "change", 17: "equivalent", 18: "influencing" }
+            },
+            vocab: [
+                { id: 19, text: "In the second paragraph, the word 'meaningful' suggests that fillers are usually considered:", options: ["Essential for grammar", "Containing important information", "Signs of high intelligence", "Useful for translation"], correct: 1, explanation: "Fillers are 'not generally recognised as meaningful', tức là chúng không chứa thông tin quan trọng (content)." },
+                { id: 20, text: "In paragraph 7, the word 'pioneers' refers to people who:", options: ["Are the first to lead a change", "Travel to different continents", "Speak multiple languages", "Are older and more experienced"], correct: 0, explanation: "'Pioneers of most language change' = người tiên phong, dẫn đầu sự thay đổi." }
+            ]
+        };
+
+        const headingOptions = [
+            { val: "i", label: "i. The spread of English influence" },
+            { val: "ii", label: "ii. Gender and age differences" },
+            { val: "iii", label: "iii. Definition and types of dysfluency" },
+            { val: "iv", label: "iv. A mystery regarding language change" },
+            { val: "v", label: "v. Cultural variations in fillers" },
+            { val: "vi", label: "vi. Connection to brain planning" },
+            { val: "vii", label: "vii. Two views on 'um' vs 'uh'" }
+        ];
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderReadingText();
+            renderExercises();
+            initExploreCharts();
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active', 'text-gray-900', 'border-b-2'));
+            const btn = document.getElementById(`btn-${tabId}`);
+            if(btn) btn.classList.add('active');
+
+            if (tabId === 'results') {
+                updateScoreChart();
+            }
+        }
+
+        // --- RENDERING ---
+        function renderReadingText() {
+            const container = document.getElementById('reading-text-content');
+            readingPassage.forEach((para, index) => {
+                const p = document.createElement('p');
+                p.innerHTML = `<span class="text-gray-400 font-bold text-xs mr-2">[${index + 1}]</span>` + para;
+                container.appendChild(p);
+            });
+        }
+
+        function toggleHighlight() {
+            const container = document.getElementById('reading-text-content');
+            const keywords = ['fillers', 'dysfluency', 'Liberman', 'Fruehwald', 'women', 'men', 'young', 'old', 'um', 'uh'];
+            
+            if (container.dataset.highlighted === 'true') {
+                renderReadingText(); // Reset
+                container.dataset.highlighted = 'false';
+            } else {
+                let html = container.innerHTML;
+                keywords.forEach(word => {
+                    const regex = new RegExp(`\\b${word}\\b`, 'gi');
+                    html = html.replace(regex, `<span class="bg-yellow-200 rounded px-1">${word}</span>`);
+                });
+                container.innerHTML = html;
+                container.dataset.highlighted = 'true';
+            }
+        }
+
+        function renderExercises() {
+            // Section 1: Headings
+            const s1 = document.getElementById('container-headings');
+            exercises.headings.forEach(q => {
+                let optionsHtml = `<select id="ans-1-${q.id}" class="w-full mt-2 p-2 border border-gray-300 rounded bg-gray-50 focus:ring-2 focus:ring-[#7c9a92] focus:border-transparent">
+                    <option value="">Chọn tiêu đề...</option>
+                    ${headingOptions.map(opt => `<option value="${opt.val}">${opt.label}</option>`).join('')}
+                </select>`;
+                
+                s1.innerHTML += `
+                    <div class="question-card p-4">
+                        <div class="font-medium text-gray-700 mb-1">Question ${q.id}: ${q.text}</div>
+                        ${optionsHtml}
+                        <div id="expl-1-${q.id}" class="hidden mt-2 text-sm text-[#7c9a92] bg-[#f0fdf4] p-2 rounded"></div>
+                    </div>`;
+            });
+
+            // Section 2: T/F/NG
+            const s2 = document.getElementById('container-tfng');
+            exercises.tfng.forEach(q => {
+                s2.innerHTML += `
+                    <div class="question-card p-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="text-gray-800 text-sm sm:w-3/4"><span class="font-bold mr-2">${q.id}.</span> ${q.text}</div>
+                            <div class="flex gap-2">
+                                <button onclick="selectTFNG(${q.id}, 'TRUE')" id="btn-2-${q.id}-TRUE" class="tfng-btn px-3 py-1 border rounded text-xs hover:bg-gray-100">TRUE</button>
+                                <button onclick="selectTFNG(${q.id}, 'FALSE')" id="btn-2-${q.id}-FALSE" class="tfng-btn px-3 py-1 border rounded text-xs hover:bg-gray-100">FALSE</button>
+                                <button onclick="selectTFNG(${q.id}, 'NOT GIVEN')" id="btn-2-${q.id}-NOT GIVEN" class="tfng-btn px-3 py-1 border rounded text-xs hover:bg-gray-100">NOT GIVEN</button>
+                            </div>
+                        </div>
+                        <input type="hidden" id="ans-2-${q.id}">
+                        <div id="expl-2-${q.id}" class="hidden mt-2 text-sm text-[#7c9a92] bg-[#f0fdf4] p-2 rounded"></div>
+                    </div>`;
+            });
+
+            // Section 3: Features
+            const s3 = document.getElementById('container-features');
+            exercises.features.forEach(q => {
+                s3.innerHTML += `
+                    <div class="question-card p-4">
+                        <div class="text-gray-800 text-sm mb-2"><span class="font-bold mr-2">${q.id}.</span> ${q.text}</div>
+                        <div class="flex gap-4">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="feat-${q.id}" value="A" class="form-radio text-[#7c9a92]">
+                                <span class="ml-2 text-sm">A. Mark Liberman</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="feat-${q.id}" value="B" class="form-radio text-[#7c9a92]">
+                                <span class="ml-2 text-sm">B. Josef Fruehwald</span>
+                            </label>
+                        </div>
+                        <div id="expl-3-${q.id}" class="hidden mt-2 text-sm text-[#7c9a92] bg-[#f0fdf4] p-2 rounded"></div>
+                    </div>`;
+            });
+
+            // Section 4: Summary
+            const s4 = document.getElementById('container-summary');
+            let summaryHtml = exercises.summary.text;
+            for (const [key, val] of Object.entries(exercises.summary.answers)) {
+                summaryHtml = summaryHtml.replace(`{${key}}`, `<input type="text" id="ans-4-${key}" class="border-b-2 border-gray-400 bg-transparent w-32 text-center text-blue-800 font-bold focus:outline-none focus:border-[#7c9a92]" placeholder="(${key})">`);
+            }
+            s4.innerHTML = `<h4 class="font-bold mb-4 text-center">Global Trends in Speech Fillers</h4>` + summaryHtml;
+
+            // Section 5: Vocab
+            const s5 = document.getElementById('container-vocab');
+            exercises.vocab.forEach(q => {
+                let opts = q.options.map((opt, idx) => `
+                    <label class="flex items-center space-x-3 p-2 rounded hover:bg-gray-50 cursor-pointer">
+                        <input type="radio" name="vocab-${q.id}" value="${idx}" class="form-radio text-[#7c9a92]">
+                        <span class="text-sm text-gray-700">${['A', 'B', 'C', 'D'][idx]}. ${opt}</span>
+                    </label>
+                `).join('');
+                s5.innerHTML += `
+                    <div class="question-card p-4">
+                        <div class="font-medium text-gray-800 mb-3"><span class="font-bold">${q.id}.</span> ${q.text}</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${opts}
+                        </div>
+                        <div id="expl-5-${q.id}" class="hidden mt-2 text-sm text-[#7c9a92] bg-[#f0fdf4] p-2 rounded"></div>
+                    </div>`;
+            });
+        }
+
+        // --- INTERACTION LOGIC ---
+
+        function selectTFNG(qid, val) {
+            // UI Update
+            document.querySelectorAll(`[id^='btn-2-${qid}-']`).forEach(btn => {
+                btn.classList.remove('bg-gray-800', 'text-white');
+                btn.classList.add('bg-white', 'text-gray-800');
+            });
+            const selected = document.getElementById(`btn-2-${qid}-${val}`);
+            selected.classList.remove('bg-white', 'text-gray-800');
+            selected.classList.add('bg-gray-800', 'text-white');
+            
+            // Set Value
+            document.getElementById(`ans-2-${qid}`).value = val;
+        }
+
+        let scores = { s1: 0, s2: 0, s3: 0, s4: 0, s5: 0 };
+
+        function checkSection(sectionId) {
+            let correctCount = 0;
+            let total = 0;
+            const feedbackEl = document.getElementById(`feedback-${sectionId}`);
+            feedbackEl.classList.remove('hidden');
+
+            if (sectionId === 1) {
+                total = 5;
+                exercises.headings.forEach(q => {
+                    const userVal = document.getElementById(`ans-1-${q.id}`).value;
+                    const expl = document.getElementById(`expl-1-${q.id}`);
+                    expl.classList.remove('hidden');
+                    if(userVal === q.correct) {
+                        correctCount++;
+                        expl.innerHTML = `✅ Đúng! ${q.explanation}`;
+                        document.getElementById(`ans-1-${q.id}`).classList.add('border-green-500', 'bg-green-50');
+                    } else {
+                        expl.innerHTML = `❌ Sai. Đáp án: <strong>${q.correct}</strong>. ${q.explanation}`;
+                        document.getElementById(`ans-1-${q.id}`).classList.add('border-red-500', 'bg-red-50');
+                    }
+                });
+                scores.s1 = correctCount;
+            } else if (sectionId === 2) {
+                total = 5;
+                exercises.tfng.forEach(q => {
+                    const userVal = document.getElementById(`ans-2-${q.id}`).value;
+                    const expl = document.getElementById(`expl-2-${q.id}`);
+                    expl.classList.remove('hidden');
+                    if(userVal === q.correct) {
+                        correctCount++;
+                        expl.innerHTML = `✅ Đúng! ${q.explanation}`;
+                    } else {
+                        expl.innerHTML = `❌ Sai. Đáp án: <strong>${q.correct}</strong>. ${q.explanation}`;
+                    }
+                });
+                scores.s2 = correctCount;
+            } else if (sectionId === 3) {
+                total = 4;
+                exercises.features.forEach(q => {
+                    const selected = document.querySelector(`input[name="feat-${q.id}"]:checked`);
+                    const userVal = selected ? selected.value : null;
+                    const expl = document.getElementById(`expl-3-${q.id}`);
+                    expl.classList.remove('hidden');
+                    if(userVal === q.correct) {
+                        correctCount++;
+                        expl.innerHTML = `✅ Đúng! ${q.explanation}`;
+                    } else {
+                        expl.innerHTML = `❌ Sai. Đáp án: <strong>${q.correct}</strong>. ${q.explanation}`;
+                    }
+                });
+                scores.s3 = correctCount;
+            } else if (sectionId === 4) {
+                total = 4;
+                for (const [id, correctWord] of Object.entries(exercises.summary.answers)) {
+                    const input = document.getElementById(`ans-4-${id}`);
+                    const userVal = input.value.trim().toLowerCase();
+                    if(userVal === correctWord) {
+                        correctCount++;
+                        input.classList.add('text-green-600', 'border-green-500');
+                        input.classList.remove('text-blue-800', 'border-gray-400');
+                    } else {
+                        input.classList.add('text-red-600', 'border-red-500');
+                        input.value += ` (${correctWord})`; // Show correct answer
+                    }
+                }
+                scores.s4 = correctCount;
+            } else if (sectionId === 5) {
+                total = 2;
+                exercises.vocab.forEach(q => {
+                    const selected = document.querySelector(`input[name="vocab-${q.id}"]:checked`);
+                    const userVal = selected ? parseInt(selected.value) : -1;
+                    const expl = document.getElementById(`expl-5-${q.id}`);
+                    expl.classList.remove('hidden');
+                    if(userVal === q.correct) {
+                        correctCount++;
+                        expl.innerHTML = `✅ Chính xác! ${q.explanation}`;
+                    } else {
+                        expl.innerHTML = `❌ Sai. Đáp án đúng: <strong>${['A','B','C','D'][q.correct]}</strong>. ${q.explanation}`;
+                    }
+                });
+                scores.s5 = correctCount;
+            }
+
+            feedbackEl.innerHTML = `Bạn đã trả lời đúng <strong>${correctCount}/${total}</strong> câu.`;
+        }
+
+        function finishTest() {
+            // Check all sections automatically if not done
+            [1, 2, 3, 4, 5].forEach(i => checkSection(i));
+            switchTab('results');
+        }
+
+        // --- CHARTS ---
+
+        function initExploreCharts() {
+            // Chart 1: Fillers vs Content Words (20% vs 80%)
+            const ctx1 = document.getElementById('chart-fillers').getContext('2d');
+            new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Từ đệm (Fillers)', 'Từ có nghĩa (Meaningful)'],
+                    datasets: [{
+                        data: [20, 80],
+                        backgroundColor: ['#e76f51', '#2a9d8f'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // Chart 2: Demographics (Conceptual based on Liberman's findings)
+            // Findings: 
+            // - Men use 'uh' more than women.
+            // - Americans get older -> use 'uh' more.
+            // - Young say 'um' more. Women say 'um' more.
+            // So: Old Men = High 'Uh'. Young Women = High 'Um'.
+            const ctx2 = document.getElementById('chart-demographics').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Nam giới (Lớn tuổi)', 'Nữ giới (Lớn tuổi)', 'Nam giới (Trẻ)', 'Nữ giới (Trẻ)'],
+                    datasets: [
+                        {
+                            label: 'Tần suất dùng "Uh"',
+                            data: [80, 50, 60, 30], // Conceptual values
+                            backgroundColor: '#264653'
+                        },
+                        {
+                            label: 'Tần suất dùng "Um"',
+                            data: [20, 50, 40, 70], // Conceptual values
+                            backgroundColor: '#e9c46a'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Chỉ số tương đối' } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                footer: (items) => {
+                                    return "Dữ liệu mô phỏng xu hướng từ bài đọc.";
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        let scoreChartInstance = null;
+        function updateScoreChart() {
+            document.getElementById('score-s1').innerText = `${scores.s1}/5`;
+            document.getElementById('score-s2').innerText = `${scores.s2}/5`;
+            document.getElementById('score-s3').innerText = `${scores.s3}/4`;
+            document.getElementById('score-s4').innerText = `${scores.s4}/4`;
+            document.getElementById('score-s5').innerText = `${scores.s5}/2`;
+            
+            const totalCorrect = scores.s1 + scores.s2 + scores.s3 + scores.s4 + scores.s5;
+            document.getElementById('score-total').innerText = `${totalCorrect}/20`;
+
+            const msg = document.getElementById('feedback-message');
+            if (totalCorrect >= 18) msg.innerHTML = "Tuyệt vời! Bạn đã nắm vững bài đọc.";
+            else if (totalCorrect >= 12) msg.innerHTML = "Khá tốt! Hãy xem lại các lỗi sai để cải thiện.";
+            else msg.innerHTML = "Hãy đọc kỹ lại bài và thử lại nhé!";
+
+            const ctx = document.getElementById('chart-score').getContext('2d');
+            
+            if(scoreChartInstance) scoreChartInstance.destroy();
+
+            scoreChartInstance = new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: ['Headings', 'T/F/NG', 'Features', 'Summary', 'Vocab'],
+                    datasets: [{
+                        label: 'Điểm số của bạn',
+                        data: [scores.s1, scores.s2, scores.s3, scores.s4, scores.s5],
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.5)',
+                            'rgba(75, 192, 192, 0.5)',
+                            'rgba(255, 205, 86, 0.5)',
+                            'rgba(201, 203, 207, 0.5)',
+                            'rgba(54, 162, 235, 0.5)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            max: 5,
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
